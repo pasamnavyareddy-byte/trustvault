@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>TrustVault — My Documents</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-6">
+  <div class="max-w-5xl mx-auto space-y-8">
+    <header class="flex items-center justify-between border-b border-slate-800 pb-4">
+      <div>
+        <h1 class="text-2xl font-bold text-emerald-400">TrustVault</h1>
+        <p class="text-xs text-slate-400">Signed in as <span class="text-slate-200 font-medium">{{ user.email }}</span></p>
+      </div>
+      <form action="/api/logout" method="post">
+        <button type="submit" class="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm">Log out</button>
+      </form>
+    </header>
+
+    <!-- Private Upload -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-6">
+      <h2 class="text-lg font-semibold mb-1">Upload Confidential Document</h2>
+      <p class="text-xs text-slate-400 mb-4">Files are private by default and unreachable by anyone until explicitly shared.</p>
+      <form action="/api/documents/upload" method="post" enctype="multipart/form-data" class="flex flex-wrap gap-4 items-center">
+        <input type="file" name="file" required
+               class="text-sm text-slate-300 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:bg-emerald-500 file:text-slate-950 file:font-semibold" />
+        <button type="submit" class="px-5 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold rounded text-sm">
+          Upload Privately
+        </button>
+      </form>
+    </section>
+
+    <!-- Documents I Own -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
+      <h2 class="text-lg font-semibold">Documents You Own ({{ owned_docs|length }})</h2>
+      {% if not owned_docs %}
+        <p class="text-sm text-slate-400">No documents uploaded yet.</p>
+      {% endif %}
+      <div class="space-y-4">
+        {% for doc in owned_docs %}
+        <div class="border border-slate-800 bg-slate-950 rounded-lg p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="font-semibold text-slate-100">{{ doc.filename }}</p>
+              <p class="text-xs text-slate-500 font-mono">ID: {{ doc.id }}</p>
+            </div>
+            <div class="flex flex-wrap gap-2 text-xs">
+              <a href="/api/documents/{{ doc.id }}/view" target="_blank" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded">View</a>
+              <a href="/api/documents/{{ doc.id }}/download" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded">Download</a>
+              <a href="/documents/{{ doc.id }}/audit" class="px-3 py-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded">Audit Trail</a>
+              <form action="/api/documents/{{ doc.id }}/delete" method="post" class="inline">
+                <button type="submit" class="px-3 py-1.5 bg-rose-500/20 text-rose-300 border border-rose-500/40 rounded">Delete</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Grant Share Form -->
+          <form action="/api/documents/{{ doc.id }}/share" method="post" class="flex flex-wrap gap-2 items-center pt-2 border-t border-slate-800/80">
+            <input type="email" name="target_email" placeholder="Colleague email" required
+                   class="px-3 py-1.5 text-xs bg-slate-900 border border-slate-700 rounded flex-1 min-w-[200px]" />
+            <select name="permission" class="px-3 py-1.5 text-xs bg-slate-900 border border-slate-700 rounded">
+              <option value="view">View Only</option>
+              <option value="download">View & Download</option>
+            </select>
+            <button type="submit" class="px-4 py-1.5 text-xs bg-sky-500 hover:bg-sky-600 text-slate-950 font-semibold rounded">
+              Grant Access
+            </button>
+          </form>
+
+          <!-- Active Shares & Immediate Revoke -->
+          {% if doc.shares %}
+          <div class="pt-2 space-y-1">
+            <p class="text-xs text-slate-400 font-medium">Active Access:</p>
+            {% for s in doc.shares %}
+            <div class="flex items-center justify-between text-xs bg-slate-900 px-3 py-1.5 rounded">
+              <span>{{ s.user.email }} — <strong class="uppercase text-emerald-400">{{ s.permission }}</strong></span>
+              <form action="/api/documents/{{ doc.id }}/revoke/{{ s.user_id }}" method="post">
+                <button type="submit" class="text-rose-400 hover:underline font-semibold">Revoke Immediately</button>
+              </form>
+            </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- Shared With Me -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-6 space-y-4">
+      <h2 class="text-lg font-semibold">Shared With Me ({{ shared_records|length }})</h2>
+      {% if not shared_records %}
+        <p class="text-sm text-slate-400">No documents have been shared with you.</p>
+      {% endif %}
+      <div class="space-y-3">
+        {% for s in shared_records %}
+        <div class="flex flex-wrap items-center justify-between border border-slate-800 bg-slate-950 rounded-lg p-4">
+          <div>
+            <p class="font-semibold">{{ s.document.filename }}</p>
+            <p class="text-xs text-slate-400">Owner: {{ s.document.owner.email }} • Permission: <span class="text-emerald-400 uppercase font-semibold">{{ s.permission }}</span></p>
+          </div>
+          <div class="flex gap-2 text-xs">
+            <a href="/api/documents/{{ s.document.id }}/view" target="_blank" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded">View</a>
+            {% if s.permission == "download" %}
+              <a href="/api/documents/{{ s.document.id }}/download" class="px-3 py-1.5 bg-emerald-500 text-slate-950 font-semibold rounded">Download</a>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</body>
+</html>

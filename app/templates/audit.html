@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>TrustVault — Audit Trail</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-6">
+  <div class="max-w-5xl mx-auto space-y-6">
+    <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+      <div>
+        <h1 class="text-xl font-bold text-amber-400">Tamper-Evident Audit Trail</h1>
+        <p class="text-xs text-slate-400">Document: <span class="text-slate-200">{{ doc.filename }}</span> ({{ doc.id }})</p>
+      </div>
+      <a href="/dashboard" class="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm">Back to Dashboard</a>
+    </div>
+
+    {% if chain_valid %}
+      <div class="p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/40 text-emerald-300 text-sm">
+        <strong>SHA-256 Chain Verified:</strong> Every entry matches its cryptographic predecessor. No silent edits or deleted rows detected.
+      </div>
+    {% else %}
+      <div class="p-4 rounded-lg bg-rose-500/10 border border-rose-500/40 text-rose-300 text-sm">
+        <strong>TAMPER ALERT:</strong> Hash chain verification failed! An audit entry was altered or deleted outside the application.
+      </div>
+    {% endif %}
+
+    <div class="overflow-x-auto bg-slate-900 border border-slate-800 rounded-xl">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-800 text-slate-300 uppercase">
+          <tr>
+            <th class="p-3">Timestamp (UTC)</th>
+            <th class="p-3">Actor</th>
+            <th class="p-3">Action</th>
+            <th class="p-3">Details</th>
+            <th class="p-3">Entry Hash (SHA-256)</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-800">
+          {% for log in logs %}
+          <tr>
+            <td class="p-3 font-mono text-slate-400">{{ log.timestamp }}</td>
+            <td class="p-3">{{ log.actor_email }}</td>
+            <td class="p-3 font-semibold text-emerald-400">{{ log.action }}</td>
+            <td class="p-3 text-slate-300">{{ log.details }}</td>
+            <td class="p-3 font-mono text-slate-500" title="{{ log.entry_hash }}">{{ log.entry_hash[:16] }}...</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</body>
+</html>
